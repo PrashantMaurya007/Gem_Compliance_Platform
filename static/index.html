@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPCL GeM Compliance Console</title>
+<style>
+  :root {
+    --base: #0b1b21;
+    --panel: #12262e;
+    --panel-line: #24404b;
+    --text: #e7efef;
+    --text-dim: #8fa8ad;
+    --amber: #f2a93b;
+    --green: #4fbf7a;
+    --red: #e2584f;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    --sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--base);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+
+  header {
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--panel-line);
+    padding-bottom: 24px;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 0.02em;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    margin: 8px 0 6px;
+  }
+
+  .sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 60ch;
+  }
+
+  .slot {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .slot-label {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 130px;
+  }
+
+  .slot-label b { color: var(--text); display: block; font-family: var(--sans); font-size: 15px; margin-bottom: 2px; }
+
+  input[type="file"] {
+    color: var(--text-dim);
+    font-size: 13px;
+    max-width: 260px;
+  }
+
+  .run-row {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  button {
+    background: var(--amber);
+    color: #201404;
+    border: none;
+    font-weight: 600;
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 12px 22px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  button:disabled { opacity: 0.5; cursor: progress; }
+
+  .hint { color: var(--text-dim); font-size: 13px; }
+
+  #report {
+    margin-top: 36px;
+    display: none;
+  }
+
+  .cert {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .cert-head {
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--panel-line);
+  }
+
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 3px;
+  }
+
+  .status-pill.compliant { background: rgba(79,191,122,0.15); color: var(--green); }
+  .status-pill.non_compliant { background: rgba(226,88,79,0.15); color: var(--red); }
+
+  .cert-body { padding: 18px 20px; }
+
+  .doc-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--panel-line);
+  }
+  .doc-row:last-child { border-bottom: none; }
+
+  ul.reasons { margin: 14px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13px; }
+
+  #error {
+    display: none;
+    margin-top: 20px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="tag">CPCL &middot; GeM PROCUREMENT</div>
+      <h1>Bid Compliance Console</h1>
+      <p class="sub">Upload any combination of GST, Udyam, and EPFO certificates to cross-check them against the registry and generate a unified compliance report. This is a demo UI for the API — the same result is available at <code>/verify/bid</code>.</p>
+    </header>
+
+    <form id="bid-form">
+      <div class="slot">
+        <div class="slot-label"><b>GST Certificate</b>GSTIN registration</div>
+        <input type="file" name="gst_file" accept="application/pdf">
+      </div>
+      <div class="slot">
+        <div class="slot-label"><b>Udyam Certificate</b>MSME registration</div>
+        <input type="file" name="udyam_file" accept="application/pdf">
+      </div>
+      <div class="slot">
+        <div class="slot-label"><b>EPFO Certificate</b>Establishment ID</div>
+        <input type="file" name="epfo_file" accept="application/pdf">
+      </div>
+
+      <div class="run-row">
+        <button type="submit" id="run-btn">Run verification</button>
+        <span class="hint">At least one document is required.</span>
+      </div>
+    </form>
+
+    <div id="error"></div>
+
+    <div id="report">
+      <div class="cert">
+        <div class="cert-head">
+          <div class="tag" style="margin:0">UNIFIED COMPLIANCE REPORT</div>
+          <div id="overall-pill" class="status-pill"></div>
+        </div>
+        <div class="cert-body">
+          <div class="doc-row"><span>GST</span><span id="doc-gst">&mdash;</span></div>
+          <div class="doc-row"><span>Udyam</span><span id="doc-udyam">&mdash;</span></div>
+          <div class="doc-row"><span>EPFO</span><span id="doc-epfo">&mdash;</span></div>
+          <ul class="reasons" id="reasons"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("bid-form");
+    const runBtn = document.getElementById("run-btn");
+    const reportEl = document.getElementById("report");
+    const errorEl = document.getElementById("error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.style.display = "none";
+      reportEl.style.display = "none";
+
+      const formData = new FormData(form);
+      let hasFile = false;
+      for (const [, value] of formData.entries()) {
+        if (value instanceof File && value.name) hasFile = true;
+      }
+      if (!hasFile) {
+        errorEl.textContent = "Attach at least one PDF certificate before running verification.";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Verifying…";
+
+      try {
+        const res = await fetch("/verify/bid", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || "Verification failed.");
+        }
+
+        const pill = document.getElementById("overall-pill");
+        pill.textContent = data.overall_status;
+        pill.className = "status-pill " + data.overall_status.toLowerCase();
+
+        document.getElementById("doc-gst").textContent = data.document_status.gst;
+        document.getElementById("doc-udyam").textContent = data.document_status.udyam;
+        document.getElementById("doc-epfo").textContent = data.document_status.epfo;
+
+        const reasonsEl = document.getElementById("reasons");
+        reasonsEl.innerHTML = "";
+        (data.reasons || []).forEach((r) => {
+          const li = document.createElement("li");
+          li.textContent = r;
+          reasonsEl.appendChild(li);
+        });
+
+        reportEl.style.display = "block";
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = "block";
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Run verification";
+      }
+    });
+  </script>
+</body>
+</html>
