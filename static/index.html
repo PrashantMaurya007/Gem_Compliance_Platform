@@ -234,7 +234,13 @@
       runBtn.textContent = "Verifying…";
 
       try {
-        const res = await fetch("/verify/bid", { method: "POST", body: formData });
+        const res = await fetch("/verify/bid", {
+          method: "POST",
+          headers: {
+            "X-API-Key": "SECRET_API_KEY_PLACEHOLDER"
+          },
+          body: formData
+        });
         const data = await res.json();
 
         if (!res.ok) {

@@ -52,6 +52,8 @@ app = FastAPI(
     description="Automated GSTIN, Udyam, and EPFO verification platform for Chennai Petroleum Corporation Limited procurement.",
     version="2.0.0",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
 )
 
 # --- CORS ---
@@ -98,20 +100,9 @@ def _assert_pdf_filename(file: UploadFile, label: str) -> None:
 
 @app.get("/", response_model=RootResponse)
 def read_root():
-    """Welcome/Landing API endpoint."""
-    return {
-        "platform": "Chennai Petroleum Corporation Limited (CPCL)",
-        "system": "GeM Procurement Bid Compliance Verification Platform",
-        "status": "Operational",
-        "api_key_configured": is_api_key_valid(),
-        "endpoints": {
-            "individual_verification": ["/verify/gst", "/verify/udyam", "/verify/epfo"],
-            "unified_verification": "/verify/bid",
-            "mock_database": "/mock-records/{type}",
-            "demo_ui": "/ui",
-            "docs": "/docs",
-        },
-    }
+    """Redirects the root to the demo UI."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/ui")
 
 
 @app.get("/health", response_model=HealthResponse)
