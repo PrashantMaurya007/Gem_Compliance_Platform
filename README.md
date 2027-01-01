@@ -4,7 +4,7 @@ Procurement teams on the Government e-Marketplace (GeM) still check vendor certi
 
 The live demo uses **mock registries** and synthetic certificates. It does not call GSTN, Udyam, or EPFO production systems.
 
-**Live demo:** _updated after publish_
+**Live demo:** https://gem-compliance.apps.grok.bot
 
 ![Demo console landing page](docs/screenshots/console-landing.png)
 

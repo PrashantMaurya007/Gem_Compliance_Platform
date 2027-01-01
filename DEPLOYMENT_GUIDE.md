@@ -1,8 +1,8 @@
 # Deployment
 
-The public demo is hosted as a Grok Build app. For a self-hosted instance, use Docker.
+The demo is hosted at https://gem-compliance.apps.grok.bot. For a self-hosted instance, use Docker.
 
-## Public demo
+## Hosted demo
 
 The demo console is served by the FastAPI app. It does not need a Gemini key: extraction falls back to regex, and the UI can run the built-in sample scenarios.
 
