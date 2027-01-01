@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Callable, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -35,6 +36,9 @@ from app.verifier import (
 setup_logging()
 logger = get_logger(__name__)
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "static"
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -68,7 +72,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/ui", StaticFiles(directory="static", html=True), name="ui")
+app.mount("/ui", StaticFiles(directory=str(STATIC_DIR), html=True), name="ui")
 
 
 async def _read_upload_within_limit(file: UploadFile) -> bytes:
@@ -124,12 +128,12 @@ def read_root():
 @app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
 @app.api_route("/favicon.svg", methods=["GET", "HEAD"], include_in_schema=False)
 def favicon():
-    return FileResponse("static/favicon.svg", media_type="image/svg+xml")
+    return FileResponse(STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
 
 
 @app.api_route("/og.jpg", methods=["GET", "HEAD"], include_in_schema=False)
 def open_graph_image():
-    return FileResponse("static/og.jpg", media_type="image/jpeg")
+    return FileResponse(STATIC_DIR / "og.jpg", media_type="image/jpeg")
 
 
 @app.get("/api", response_model=RootResponse)
