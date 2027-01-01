@@ -16,12 +16,12 @@ class RootResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     gemini_api_active: bool
+    extraction_mode: str
     storage: Dict[str, bool]
 
 
 class ChecksModel(BaseModel):
-    class Config:
-        extra = "allow"
+    model_config = {"extra": "allow"}
 
 
 class VerificationResult(BaseModel):

@@ -1,7 +1,7 @@
 import re
 from typing import Optional
 
-import fitz  # PyMuPDF
+import pymupdf
 from pydantic import BaseModel, Field
 
 from app.config import settings
@@ -18,7 +18,9 @@ class GSTExtractionModel(BaseModel):
     trade_name: Optional[str] = Field(None, description="The trade name or business name (if separate from legal name)")
     state: Optional[str] = Field(None, description="The state name or state code where registration is held")
     status: Optional[str] = Field(None, description="The status of the GST registration (e.g., Active, Suspended, Inactive)")
-    registration_date: Optional[str] = Field(None, description="The date of registration in YYYY-MM-DD format or raw text if format differs")
+    registration_date: Optional[str] = Field(
+        None, description="The date of registration in YYYY-MM-DD format or raw text if format differs"
+    )
 
 
 class UdyamExtractionModel(BaseModel):
@@ -26,7 +28,9 @@ class UdyamExtractionModel(BaseModel):
     enterprise_name: str = Field(description="Name of Enterprise as specified in the certificate")
     enterprise_type: Optional[str] = Field(None, description="Classification of Enterprise (Micro, Small, or Medium)")
     major_activity: Optional[str] = Field(None, description="Major activity (Manufacturing or Services)")
-    organization_type: Optional[str] = Field(None, description="Type of Organization (e.g. Private Limited Company, Proprietary, Partnership)")
+    organization_type: Optional[str] = Field(
+        None, description="Type of Organization (e.g. Private Limited Company, Proprietary, Partnership)"
+    )
     registration_date: Optional[str] = Field(None, description="Date of incorporation/registration")
 
 
@@ -54,7 +58,7 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
         raise ValueError("File does not appear to be a valid PDF (missing %PDF header).")
 
     try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
         text = ""
         for page in doc:
             text += page.get_text()

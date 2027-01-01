@@ -1,398 +1,157 @@
-# CPCL GeM Bid Compliance Verification Platform
+# GeM Bid Compliance Platform
 
-A FastAPI-based automation system for verifying GST (GSTIN), Udyam (MSME), and EPFO establishment certificates submitted with procurement bids on the GeM (Government e-Marketplace). The platform extracts structured data from PDF documents using Gemini AI (with intelligent regex fallback), cross-verifies against mock portal databases, performs name normalization and matching, and returns a definitive compliance verdict.
+Procurement teams on the Government e-Marketplace (GeM) still check vendor certificates by hand. This project automates that first pass for a CPCL-style bid: it reads GST, Udyam (MSME), and EPFO PDFs, extracts the registration fields, compares them with registry records, and returns a single compliance verdict.
 
-**Key Features:**
-- 🤖 **Intelligent Extraction**: Gemini AI-powered field extraction with regex fallback for offline mode
-- ✅ **Three-Layer Verification**: Individual GST/Udyam/EPFO checks + cross-document name validation
-- 📋 **Unified Reporting**: Single compliance certificate across multiple documents
-- 🔐 **Optional API Key Protection**: Configurable per-endpoint authentication
-- 🐳 **Docker Ready**: Pre-configured compose file for instant deployment
-- 🧪 **Full Test Coverage**: pytest suite with auto-generated test PDFs
+The live demo uses **mock registries** and synthetic certificates. It does not call GSTN, Udyam, or EPFO production systems.
 
----
+**Live demo:** _updated after publish_
 
-## ⚠️ Security Alert
+![Demo console landing page](docs/screenshots/console-landing.png)
 
-**The original repository contained a live Gemini API key in `.env`**. If this has been pushed to GitHub, that key is **compromised and must be revoked immediately**.
+![Compliant sample bid report](docs/screenshots/compliant-report.png)
 
-### Action Required:
-1. **Revoke the key now**: [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. **Generate a new key** and place it ONLY in a local `.env` file (listed in `.gitignore`)
-3. **Never commit `.env` to version control** — use `.env.example` as your template
+![Suspended GST sample report](docs/screenshots/suspended-report.png)
 
----
+## What a reviewer can try in one minute
 
-## 📦 What's Inside
+1. Open the demo console.
+2. Run **Compliant bid** — Super Mech Engineers, all three certificates active and matching.
+3. Run **Suspended GST registration** — Apex Boiler Services is on the mock GSTN list as Suspended.
+4. Run **Name mismatch across documents** — a Super Mech GST certificate paired with a Western Piping Udyam certificate.
+5. Optionally download the sample PDFs and upload them yourself.
+
+No API key is required for the public demo. If `GOOGLE_API_KEY` is unset, extraction falls back to regex parsers, which is enough for the sample certificates.
+
+## Features
+
+- PDF upload for GST, Udyam, and EPFO certificates, individually or as one bid
+- Field extraction with Gemini structured output, plus a regex fallback when no key is configured
+- Registry checks: ID exists, status is Active, name matches, GSTIN state code matches
+- Cross-document name consistency for a unified bid report
+- Demo console with sample scenarios, empty/error/loading states, and a detailed report
+- Optional `X-API-Key` protection for non-demo deployments
+- Pytest suite, Ruff lint, Docker image, and GitHub Actions CI
+
+## Architecture
 
 ```
-.
-├── app/
-│   ├── main.py              # FastAPI app, HTTP routes, upload validation, CORS
-│   ├── config.py            # Centralized settings from environment variables
-│   ├── auth.py              # X-API-Key authentication middleware
-│   ├── extractor.py         # PDF parsing + Gemini/regex field extraction
-│   ├── verifier.py          # Registry lookups, name matching, compliance logic
-│   ├── schemas.py           # Pydantic models for request/response validation
-│   └── logging_config.py    # Structured logging setup
-├── static/
-│   └── index.html           # Minimal demo UI for manual document uploads (/ui)
-├── mock_portal_data/
-│   ├── gstn_records.json    # Mock GSTN (GST Network) database
-│   ├── udyam_records.json   # Mock Udyam MSME registration database
-│   └── epfo_records.json    # Mock EPFO establishment database
-├── tests/
-│   ├── conftest.py          # pytest fixtures (generates throwaway test PDFs)
-│   └── test_api.py          # API endpoint tests
-├── run_tests.py             # Legacy standalone integration test (generates & tests PDFs)
-├── Dockerfile               # Python 3.11 slim image with system dependencies
-├── docker-compose.yml       # One-command dev/prod deployment
-├── requirements.txt         # Python dependencies (FastAPI, PyMuPDF, Pydantic, etc.)
-├── .env.example             # Template for environment configuration
-└── .gitignore              # Excludes .env, venv, __pycache__, test artifacts
+Browser demo (/ui)
+        │
+        ▼
+FastAPI  ──►  extractor.py   PDF text (PyMuPDF) → Gemini or regex fields
+        │
+        ├──►  verifier.py    mock GSTN / Udyam / EPFO JSON + name matching
+        │
+        └──►  unified report COMPLIANT / NON_COMPLIANT with reasons
 ```
 
-### How It Fits Together
+| Path | Role |
+| --- | --- |
+| `app/main.py` | HTTP routes, upload limits, demo samples |
+| `app/extractor.py` | PDF parsing and field extraction |
+| `app/verifier.py` | Registry lookup, name matching, bid roll-up |
+| `app/samples.py` | Synthetic certificates for the public demo |
+| `static/index.html` | Recruiter-facing demo console |
+| `mock_portal_data/` | Stand-in GSTN, Udyam, and EPFO records |
 
-1. **PDF Upload** → Request arrives at `/verify/{type}` or `/verify/bid` (optional API key check)
-2. **Text Extraction** → PyMuPDF (`fitz`) reads PDF bytes, validates file signature
-3. **Field Extraction** → Gemini API parses structured fields with a Pydantic schema; on failure/missing key, regex fallback kicks in
-4. **Database Lookup** → `verifier.py` loads mock registries and searches by ID
-5. **Name Normalization** → Names compared after lowercasing, removing business suffixes, and fuzzy matching
-6. **Unified Report** → If multiple documents provided, cross-document name consistency is validated
-7. **Response** → Compliance verdict (`COMPLIANT` / `NON_COMPLIANT`), extracted fields, portal details, detailed checks
+## Tech stack
 
----
+- Python 3.10+ and FastAPI
+- PyMuPDF for PDF text extraction
+- Pydantic models for request and response validation
+- LangChain Google GenAI for optional Gemini extraction
+- Pytest and Ruff
+- Docker / Docker Compose
 
-## 🚀 Getting Started
-
-### Prerequisites
-- **Python 3.8+**
-- **pip** or **conda**
-- **(Optional) Docker & Docker Compose** for containerized deployment
-
-### Local Installation
+## Run locally
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/PrashantMaurya007/Gem_Compliance_Platform.git
 cd Gem_Compliance_Platform
 
-# 2. Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate          # On Windows: venv\Scripts\activate
-
-# 3. Install dependencies
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 4. Configure environment
-cp .env.example .env
-# Edit .env with your Gemini API key, CORS origins, and other settings
-```
-
-### Run the Application
-
-**Option 1: Local Uvicorn Server**
-```bash
+cp .env.example .env               # optional; the app runs without a Gemini key
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-**Option 2: Docker Compose (Recommended for Production)**
+| Surface | URL |
+| --- | --- |
+| Demo console | http://localhost:8000/ui/ |
+| API info | http://localhost:8000/api |
+| OpenAPI docs | http://localhost:8000/docs |
+| Health | http://localhost:8000/health |
+
+Docker:
+
 ```bash
 docker compose up --build
 ```
 
-### Access the Platform
+## Tests and lint
 
-| Service | URL |
-|---------|-----|
-| 🏠 API Root & Info | http://localhost:8000/ |
-| 📚 Interactive API Docs (Swagger) | http://localhost:8000/docs |
-| 📋 Alternative Docs (ReDoc) | http://localhost:8000/redoc |
-| 💻 Demo Upload UI | http://localhost:8000/ui |
-
----
-
-## 🧪 Testing
-
-### Run Full Test Suite
 ```bash
-pytest                          # Runs all tests in tests/ directory
-pytest -v                       # Verbose output
-pytest --cov=app                # With coverage report
+pytest -q
+ruff check .
 ```
 
-### Legacy Standalone Test Script
-```bash
-python run_tests.py             # Generates test PDFs, runs integration tests, cleans up
-```
+`python run_tests.py` is a legacy script that writes temporary PDFs, hits the same endpoints, and deletes the files.
 
-### Test Artifacts
-The test suite automatically generates temporary PDFs for validation. They are cleaned up after tests pass.
+## Configuration
 
----
-
-## ⚙️ Configuration
-
-All settings are managed via environment variables. Copy `.env.example` and customize:
+Copy `.env.example` and set only what you need.
 
 | Variable | Purpose | Default |
-|----------|---------|---------|
-| `GOOGLE_API_KEY` | Gemini API key for LLM-based extraction (leave blank for regex-only fallback) | Empty |
-| `GEMINI_MODEL` | Gemini model to use | `gemini-2.5-flash` |
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins (e.g., `https://portal.example.com,http://localhost:3000`) | `http://localhost:3000,http://localhost:8000` |
-| `API_KEY` | Optional shared secret; if set, all `/verify/*` and `/mock-records/*` endpoints require `X-API-Key` header | Empty (no auth required) |
-| `REQUIRE_API_KEY` | Force API key requirement (auto-set to `true` if `API_KEY` is configured) | `false` |
-| `MAX_FILE_SIZE_MB` | Maximum PDF upload size in megabytes | `10` |
-| `ENVIRONMENT` | Deployment environment (e.g., `development`, `production`) | `development` |
-| `LOG_LEVEL` | Logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `INFO` |
+| --- | --- | --- |
+| `GOOGLE_API_KEY` | Gemini key for LLM extraction. Leave blank to use regex only. | empty |
+| `GEMINI_MODEL` | Gemini model name | `gemini-2.5-flash` |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins | local demo origins |
+| `API_KEY` | If set, `/verify/*` and `/mock-records/*` require `X-API-Key` | empty |
+| `REQUIRE_API_KEY` | Force the API key check | `true` when `API_KEY` is set |
+| `MAX_FILE_SIZE_MB` | Upload cap | `10` |
+| `LOG_LEVEL` | Logging verbosity | `INFO` |
 
-### Example `.env` File
-```bash
-GOOGLE_API_KEY=your-gemini-api-key-here
-GEMINI_MODEL=gemini-2.5-flash
-ALLOWED_ORIGINS=https://cpcl-procurement.example.com,http://localhost:3000
-API_KEY=your-secret-api-key
-REQUIRE_API_KEY=true
-MAX_FILE_SIZE_MB=20
-LOG_LEVEL=DEBUG
-ENVIRONMENT=production
-```
+Keep secrets in the environment or a host secret store. Do not commit `.env`.
 
----
+## API
 
-## 📡 API Endpoints
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/` | Redirects to the demo console |
+| `GET` | `/api` | Platform metadata |
+| `GET` | `/health` | Liveness and registry load status |
+| `GET` | `/demo/samples` | Sample certificate catalog |
+| `POST` | `/demo/run/{scenario}` | One-click sample bid (`compliant`, `suspended`, `mismatch`) |
+| `POST` | `/verify/gst` | Verify one GST PDF |
+| `POST` | `/verify/udyam` | Verify one Udyam PDF |
+| `POST` | `/verify/epfo` | Verify one EPFO PDF |
+| `POST` | `/verify/bid` | Unified bid verification |
+| `GET` | `/mock-records/{type}` | Inspect mock registry rows |
 
-### Health & Info
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Returns platform info, operational status, and available endpoints |
-| `/health` | GET | Liveness check + dependency status (Gemini API, mock databases) |
+## How verification works
 
-### Individual Certificate Verification
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/verify/gst` | POST | Verify a single GST Certificate PDF |
-| `/verify/udyam` | POST | Verify a single Udyam Registration Certificate PDF |
-| `/verify/epfo` | POST | Verify a single EPFO Establishment Certificate PDF |
+1. Reject files that are not PDFs or that exceed the size cap.
+2. Extract text with PyMuPDF. Image-only scans are rejected; OCR is not implemented.
+3. Extract fields with Gemini when a key is present, otherwise with regex.
+4. Look up the ID in the mock registry and check status, name, and GST state code.
+5. For a bid, compare names across the documents that were submitted.
+6. Return `COMPLIANT` only when every submitted document passes and the names agree.
 
-**Request:** Multipart form with single file upload (`file`)  
-**Response:** Individual verification result with extracted fields, portal match, compliance checks
+## Limits
 
-### Unified Bid Verification
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/verify/bid` | POST | Submit up to 3 certificates (GST, Udyam, EPFO); get unified compliance report |
+- Registries are local JSON files, not live government APIs.
+- There is no audit database; each request is stateless.
+- Scanned certificates without a text layer are rejected.
+- A shared API key is enough for a service demo, not for multi-user production auth.
 
-**Request:** Multipart form with optional files (`gst_file`, `udyam_file`, `epfo_file`)  
-**Response:** Unified report with cross-document name consistency checks
+## Security notes
 
-### Mock Data Reference
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/mock-records/{type}` | GET | Inspect mock portal data (`gst`, `udyam`, `epfo`) |
+- The public demo is intentionally open and rate-limited. Set `API_KEY` before putting this on a private network.
+- Uploaded PDFs are parsed in memory and are not stored.
+- Sample certificates are synthetic and labelled as demo data.
 
-### Demo UI
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/ui` | GET | Minimal HTML form for manual document uploads and testing |
+## License
 
-### Full Documentation
-Interactive Swagger/OpenAPI documentation is available at **`/docs`** once the server is running. Detailed request/response schemas are auto-generated from Pydantic models.
-
----
-
-## 🔍 How Verification Works
-
-### 1. **PDF Text Extraction**
-- Validates file signature (must start with `%PDF`)
-- Uses PyMuPDF to extract all text from all pages
-- Rejects empty/image-only PDFs (OCR fallback not yet implemented)
-
-### 2. **Field Extraction**
-**If Gemini API key is configured:**
-- Sends extracted text + Pydantic schema to Gemini for structured extraction
-- Returns strongly-typed fields (GSTIN, legal name, status, etc.)
-
-**If no API key or Gemini fails:**
-- Falls back to hand-crafted regex parsers
-- Still extracts key fields but with lower confidence
-- Warnings logged; request still succeeds
-
-### 3. **Database Lookup**
-- Loads mock JSON files (`gstn_records.json`, `udyam_records.json`, `epfo_records.json`)
-- Searches for exact ID match (case-insensitive, whitespace-trimmed)
-- Returns portal record if found; otherwise marks as non-compliant
-
-### 4. **Compliance Checks**
-For each certificate type:
-- ✅ **ID exists** in registry
-- ✅ **Status is Active** (not Suspended/Inactive/Cancelled)
-- ✅ **Legal/Trade/Enterprise name matches** portal record (via robust name normalization)
-- ✅ **(GST only) State code in GSTIN matches registered state** (first 2 digits)
-
-### 5. **Cross-Document Validation** (for `/verify/bid`)
-- Extracts all names from provided documents
-- Compares them pairwise using name normalization
-- Flags mismatches (e.g., GST name ≠ Udyam name)
-- Overall status is `COMPLIANT` only if all individual checks pass AND names are consistent
-
-### 6. **Response**
-Returns detailed breakdown:
-- ✅ Individual compliance status for each document
-- 📋 Extracted fields from certificate
-- 🔗 Matched portal record details
-- ✓ Granular check results (ID found, status active, name matched, etc.)
-- 💬 Human-readable remarks explaining any failures
-
----
-
-## 🛠️ Technology Stack
-
-**Core Framework:**
-- **FastAPI 0.110.0** – Modern async Python web framework
-- **Uvicorn 0.28.0** – ASGI server
-- **Pydantic 2.6.4** – Data validation & serialization
-
-**Document Processing:**
-- **PyMuPDF (fitz) 1.23.26** – PDF text extraction
-
-**AI/LLM:**
-- **LangChain Google GenAI 1.0.1** – Gemini API integration with structured output
-
-**Testing & Quality:**
-- **pytest 8.1.1** – Test framework
-- **httpx 0.27.0** – HTTP client for async testing
-
-**Configuration & Utilities:**
-- **python-dotenv 1.0.1** – Environment variable management
-- **python-multipart 0.0.9** – Multipart form data parsing
-- **requests 2.31.0** – HTTP library (for optional REST integrations)
-
----
-
-## 📋 Known Limitations & Roadmap
-
-### Current Limitations
-
-1. **Mock Registries Only**
-   - Uses local JSON files instead of real GSTN, Udyam, EPFO portals
-   - **Production**: Implement live API calls to official portals or licensed data providers
-   - Swapping data source mostly requires updating `load_json_db()` in `verifier.py`
-
-2. **No Persistence**
-   - Every verification is stateless; no audit trail
-   - **Enhancement**: Add PostgreSQL + logging layer to track who submitted what and when
-
-3. **Single Shared API Key**
-   - `API_KEY` is a simple shared secret (good for service-to-service, not for individual users)
-   - **Enhancement**: Implement OAuth2/JWT for multi-user support and individual audit trails
-
-4. **LLM Extraction Cost & Latency**
-   - Every PDF triggers a Gemini API call (potential rate limits & cost)
-   - **Optimization**: Add caching by file hash, implement batching, or consider local extraction models
-
-5. **No OCR for Scanned PDFs**
-   - PDF extraction requires embedded text layer
-   - Scanned/photographed certificates will be rejected
-   - **Enhancement**: Add Tesseract or cloud-based OCR as fallback
-
-6. **File Size Upload Limit**
-   - Currently capped at 10 MB (configurable)
-   - Large batch uploads require multi-step requests
-
-### Future Features
-- [ ] Batch uploads (multiple PDFs at once)
-- [ ] OCR fallback for image-only PDFs
-- [ ] Audit logging to database
-- [ ] Webhook notifications on compliance status
-- [ ] Integration with real GST/Udyam/EPFO APIs
-- [ ] Machine learning model for name matching confidence scoring
-- [ ] Dashboard for compliance analytics
-- [ ] Email notifications to bidders
-
----
-
-## 🔐 Security Considerations
-
-1. **API Key Protection**
-   - Optional but recommended; use `API_KEY` + `REQUIRE_API_KEY=true` in production
-   - Implement rate limiting at reverse proxy level (nginx/HAProxy)
-
-2. **CORS**
-   - Explicitly configured via `ALLOWED_ORIGINS` (not wildcard by default)
-   - Can include credentials safely
-
-3. **File Upload Validation**
-   - PDF signature check (validates file type before parsing)
-   - File size limit enforced during streaming (not just Content-Length header)
-   - Filename must end in `.pdf`
-
-4. **Environment Variables**
-   - All secrets (Gemini API key, API_KEY) stored in `.env` (excluded from git)
-   - `.env.example` provides safe template without real values
-
-5. **Logging**
-   - Errors logged with context but without sensitive data
-   - Configurable log level for production verbosity
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m "Add my feature"`)
-4. Push to your branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License — see LICENSE file for details.
-
----
-
-## 📞 Support & Questions
-
-- **Issues**: Open a GitHub issue for bug reports or feature requests
-- **Discussions**: Use GitHub Discussions for questions and ideas
-- **Documentation**: See `/docs` endpoint for live API documentation
-
----
-
-## 🏗️ Development Notes
-
-### Project Genesis
-This is **v2** of the original compliance verification prototype. Key improvements include:
-- Restructured configuration management
-- Dual extraction mode (LLM + regex fallback)
-- Robust name normalization & matching
-- Unified cross-document validation
-- Comprehensive test suite
-- See [`CHANGES.md`](./CHANGES.md) for detailed changelog
-
-### Common Development Tasks
-
-**Add a new environment variable:**
-1. Define in `.env.example`
-2. Add to `Settings` class in `app/config.py`
-3. Use via `settings.VARIABLE_NAME`
-
-**Add a new verification type (e.g., ISO Certification):**
-1. Create extraction model in `app/extractor.py`
-2. Implement regex fallback + LLM extraction
-3. Create verifier function in `app/verifier.py`
-4. Add mock database in `mock_portal_data/`
-5. Add endpoint in `app/main.py`
-6. Add tests in `tests/test_api.py`
-
-**Update mock data:**
-- Edit JSON files in `mock_portal_data/` directly
-- Changes take effect on next server restart (or after running `clear_json_db_cache()` in tests)
-
----
-
-**Made with ❤️ for Chennai Petroleum Corporation Limited (CPCL) GeM Procurement**
+MIT. See [LICENSE](LICENSE).

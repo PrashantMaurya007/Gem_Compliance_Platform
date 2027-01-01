@@ -1,51 +1,29 @@
-# Deployment Guide: CPCL GeM Bid Compliance Platform on Vercel
+# Deployment
 
-This guide provides step-by-step instructions to deploy the Compliance Platform to Vercel.
+The public demo is hosted as a Grok Build app. For a self-hosted instance, use Docker.
 
-## 🚀 Overview
-The application is built with FastAPI and uses the `@vercel/python` runtime. It is designed as a serverless application, meaning it is automatically available 24/7 and scales based on demand.
+## Public demo
 
-## 🛠️ Step-by-Step Deployment
+The demo console is served by the FastAPI app. It does not need a Gemini key: extraction falls back to regex, and the UI can run the built-in sample scenarios.
 
-### 1. Prepare Your Repository
-Ensure your code is pushed to a GitHub, GitLab, or Bitbucket repository. The current project structure is already optimized for Vercel with the included `vercel.json`.
+Optional secrets, if you want them on the hosted app:
 
-### 2. Connect to Vercel
-1. Log in to the [Vercel Dashboard](https://vercel.com/).
-2. Click **"Add New..."** $\rightarrow$ **"Project"**.
-3. Import your Git repository.
-4. In the **"Configure Project"** screen:
-   - **Framework Preset**: Select `Other` (Vercel will detect the Python runtime from `vercel.json`).
-   - **Root Directory**: Keep as `./`.
+| Variable | Purpose |
+| --- | --- |
+| `GOOGLE_API_KEY` | Enables Gemini extraction. Get a key from [Google AI Studio](https://aistudio.google.com/app/apikey). |
+| `API_KEY` | Protects `/verify/*` and `/mock-records/*`. Leave unset for a public recruiter demo. |
 
-### 3. Configure Environment Variables
-The backend requires several keys to function. Add these in the **"Environment Variables"** section of the Vercel project settings:
+## Docker
 
-| Variable | Description | Required | Example Value |
-| :--- | :--- | :--- | :--- |
-| `GOOGLE_API_KEY` | API key for Gemini LLM extraction | Yes | `AIzaSy...` |
-| `API_KEY` | Secret key for protecting API endpoints | Yes | `your-secure-random-string` |
-| `REQUIRE_API_KEY` | Enable/Disable API key protection | Optional | `true` |
-| `ALLOWED_ORIGINS` | Allowed CORS origins (comma-separated) | Optional | `https://your-domain.vercel.app` |
-| `GEMINI_MODEL` | The Gemini model to use | Optional | `gemini-2.0-flash` |
+```bash
+cp .env.example .env
+docker compose up --build
+```
 
-### 4. Deploy
-Click **"Deploy"**. Vercel will build the Python environment and deploy your FastAPI app.
+Then open http://localhost:8000/ui/.
 
-## 🔍 Post-Deployment Verification
+The container reads mock registries from `mock_portal_data/` and serves the console from `static/`. Pass secrets as environment variables; do not copy a real `.env` into the image.
 
-Once the deployment is complete, verify the following:
+## Health check
 
-1. **Health Check**: Visit `https://your-project.vercel.app/health`. You should see:
-   ```json
-   { "status": "healthy", ... }
-   ```
-2. **UI Access**: Visit `https://your-project.vercel.app/ui`. The upload dashboard should load.
-3. **Verification Test**: Upload a GST/Udyam/EPFO PDF via the UI and ensure the compliance report is generated.
-
-## ⚠️ Important Notes for Serverless
-
-- **24/7 Availability**: The app is available 24/7. However, because it is serverless, you may notice a "Cold Start" (a few seconds delay) if the app hasn't been used for a while.
-- **Read-Only Filesystem**: The mock databases in `mock_portal_data/` are bundled with the app. They can be read but **cannot be modified** at runtime.
-- **Timeouts**: Vercel functions have a maximum execution time. If you upload extremely large PDFs, the request might timeout. Keep PDFs under 10MB for best results.
-- **PyMuPDF**: The app uses `pymupdf`. Vercel's runtime typically handles the binary installation via wheels, but if you encounter an `ImportError`, please contact the developer to switch to a pure-Python library like `pypdf`.
+`GET /health` should return `"status": "healthy"` and show that the three mock registries loaded.

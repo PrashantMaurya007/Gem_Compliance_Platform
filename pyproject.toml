@@ -1,0 +1,18 @@
+[project]
+name = "gem-compliance-platform"
+version = "2.1.0"
+description = "GeM bid compliance verification for GST, Udyam, and EPFO certificates"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+exclude = [".venv", "venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

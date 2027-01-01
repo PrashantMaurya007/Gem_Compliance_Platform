@@ -1,4 +1,4 @@
-import fitz  # PyMuPDF
+import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +11,7 @@ def client():
 
 
 def _make_pdf(lines: list) -> bytes:
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     y = 50
     for line in lines:

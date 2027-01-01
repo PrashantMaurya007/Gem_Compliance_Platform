@@ -1,13 +1,15 @@
 import os
-import fitz  # PyMuPDF
+
+import pymupdf
 from fastapi.testclient import TestClient
+
 
 # Create the test PDFs
 def create_test_pdfs():
     print("Generating mock PDF certificates for testing...")
-    
+
     # 1. Valid GST Certificate for Super Mech
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((50, 50), "Government of India\nForm GST REG-06\nRegistration Certificate")
     page.insert_text((50, 100), "Registration Number: 33ABCDE1234F1Z5")
@@ -19,7 +21,7 @@ def create_test_pdfs():
     doc.close()
 
     # 2. Valid Udyam Certificate for Super Mech
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((50, 50), "UDYAM REGISTRATION CERTIFICATE")
     page.insert_text((50, 100), "UDYAM REGISTRATION NUMBER: UDYAM-TN-01-0012345")
@@ -30,7 +32,7 @@ def create_test_pdfs():
     doc.close()
 
     # 3. Valid EPFO Certificate for Super Mech
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((50, 50), "EMPLOYEES' PROVIDENT FUND ORGANISATION")
     page.insert_text((50, 100), "Establishment ID: TNMAS0012345000")
@@ -40,7 +42,7 @@ def create_test_pdfs():
     doc.close()
 
     # 4. Inactive GST Certificate (Apex Boiler - Suspended)
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((50, 50), "Government of India\nForm GST REG-06\nRegistration Certificate")
     page.insert_text((50, 100), "Registration Number: 33EFGHI9012J1Z0")
@@ -56,12 +58,12 @@ def create_test_pdfs():
 def run_api_tests():
     from app.main import app
     client = TestClient(app)
-    
+
     print("\n--- Running API Integration Tests ---")
-    
+
     # 1. Test Home/Root Endpoint
-    print("\n[Test 1] Testing Root Endpoint...")
-    res = client.get("/")
+    print("\n[Test 1] Testing API Info Endpoint...")
+    res = client.get("/api")
     assert res.status_code == 200
     print("Result:", res.json())
 
@@ -113,7 +115,7 @@ def run_api_tests():
     with open("test_super_mech_gst.pdf", "rb") as f_gst, \
          open("test_super_mech_udyam.pdf", "rb") as f_udyam, \
          open("test_super_mech_epfo.pdf", "rb") as f_epfo:
-        
+
         res = client.post(
             "/verify/bid",
             files={
@@ -132,7 +134,7 @@ def run_api_tests():
     print("\n[Test 8] Testing Unified GeM Bid Compliance (Mismatching enterprise names)...")
     with open("test_apex_boiler_gst.pdf", "rb") as f_gst, \
          open("test_super_mech_udyam.pdf", "rb") as f_udyam:
-         
+
         res = client.post(
             "/verify/bid",
             files={
