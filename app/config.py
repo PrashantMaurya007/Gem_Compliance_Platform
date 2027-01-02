@@ -37,7 +37,8 @@ class Settings:
     # Comma-separated list, e.g. "https://cpcl-portal.example.com,https://localhost:3000"
     # Defaults to a permissive-but-credential-safe local dev setup rather than "*".
     ALLOWED_ORIGINS: List[str] = _get_list(
-        "ALLOWED_ORIGINS", ["http://localhost:3000", "http://localhost:8000"]
+        "ALLOWED_ORIGINS",
+        ["http://localhost:3000", "http://localhost:8000", "http://127.0.0.1:8000"],
     )
 
     # --- API key protection ---

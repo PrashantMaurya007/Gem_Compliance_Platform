@@ -1,277 +1,556 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPCL GeM Compliance Console</title>
-<style>
-  :root {
-    --base: #0b1b21;
-    --panel: #12262e;
-    --panel-line: #24404b;
-    --text: #e7efef;
-    --text-dim: #8fa8ad;
-    --amber: #f2a93b;
-    --green: #4fbf7a;
-    --red: #e2584f;
-    --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
-    --sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Demo console for verifying GST, Udyam, and EPFO certificates submitted with GeM procurement bids.">
+  <meta property="og:title" content="GeM Compliance">
+  <meta property="og:image" content="/og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>GeM Bid Compliance Console</title>
+  <style>
+    :root {
+      --base: #0b1b21;
+      --panel: #12262e;
+      --panel-2: #17323c;
+      --panel-line: #24404b;
+      --text: #e7efef;
+      --text-dim: #8fa8ad;
+      --amber: #f2a93b;
+      --green: #4fbf7a;
+      --red: #e2584f;
+      --focus: #7ec8e3;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+    }
 
-  * { box-sizing: border-box; }
+    * { box-sizing: border-box; }
 
-  body {
-    margin: 0;
-    background: var(--base);
-    color: var(--text);
-    font-family: var(--sans);
-    line-height: 1.5;
-  }
+    body {
+      margin: 0;
+      background: var(--base);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
 
-  .wrap {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 48px 24px 96px;
-  }
+    a { color: var(--amber); }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
 
-  header {
-    margin-bottom: 40px;
-    border-bottom: 1px solid var(--panel-line);
-    padding-bottom: 24px;
-  }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
 
-  .tag {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--amber);
-    letter-spacing: 0.02em;
-  }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--panel-line);
+      padding-bottom: 20px;
+    }
 
-  h1 {
-    font-size: 26px;
-    font-weight: 600;
-    margin: 8px 0 6px;
-  }
+    .tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
 
-  .sub {
-    color: var(--text-dim);
-    font-size: 14px;
-    max-width: 60ch;
-  }
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      margin: 8px 0 6px;
+    }
 
-  .slot {
-    background: var(--panel);
-    border: 1px solid var(--panel-line);
-    border-radius: 4px;
-    padding: 18px 20px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
+    .sub {
+      color: var(--text-dim);
+      font-size: 15px;
+      max-width: 68ch;
+      margin: 0;
+    }
 
-  .slot-label {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--text-dim);
-    min-width: 130px;
-  }
+    .status-chip {
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1px solid var(--panel-line);
+      background: var(--panel);
+      border-radius: 999px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
 
-  .slot-label b { color: var(--text); display: block; font-family: var(--sans); font-size: 15px; margin-bottom: 2px; }
+    .banner {
+      background: var(--panel);
+      border: 1px solid var(--panel-line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      color: var(--text-dim);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
 
-  input[type="file"] {
-    color: var(--text-dim);
-    font-size: 13px;
-    max-width: 260px;
-  }
+    h2 {
+      font-size: 16px;
+      margin: 0 0 12px;
+    }
 
-  .run-row {
-    margin-top: 24px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
+    .scenarios {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
 
-  button {
-    background: var(--amber);
-    color: #201404;
-    border: none;
-    font-weight: 600;
-    font-family: var(--sans);
-    font-size: 14px;
-    padding: 12px 22px;
-    border-radius: 4px;
-    cursor: pointer;
-  }
+    .scenario {
+      background: var(--panel);
+      border: 1px solid var(--panel-line);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 168px;
+    }
 
-  button:disabled { opacity: 0.5; cursor: progress; }
+    .scenario p {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 13px;
+      flex: 1;
+    }
 
-  .hint { color: var(--text-dim); font-size: 13px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
 
-  #report {
-    margin-top: 36px;
-    display: none;
-  }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-line);
+      border-radius: 8px;
+      padding: 18px;
+    }
 
-  .cert {
-    background: var(--panel);
-    border: 1px solid var(--panel-line);
-    border-radius: 4px;
-    overflow: hidden;
-  }
+    .slot {
+      background: var(--panel-2);
+      border: 1px dashed var(--panel-line);
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
 
-  .cert-head {
-    padding: 18px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--panel-line);
-  }
+    .slot-label {
+      display: block;
+      margin-bottom: 8px;
+    }
 
-  .status-pill {
-    font-family: var(--mono);
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 3px;
-  }
+    .slot-label b { display: block; font-size: 15px; }
+    .slot-label span { color: var(--text-dim); font-size: 13px; }
 
-  .status-pill.compliant { background: rgba(79,191,122,0.15); color: var(--green); }
-  .status-pill.non_compliant { background: rgba(226,88,79,0.15); color: var(--red); }
+    input[type="file"] {
+      color: var(--text-dim);
+      font-size: 13px;
+      width: 100%;
+    }
 
-  .cert-body { padding: 18px 20px; }
+    .file-name {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
 
-  .doc-row {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--mono);
-    font-size: 13px;
-    padding: 6px 0;
-    border-bottom: 1px dashed var(--panel-line);
-  }
-  .doc-row:last-child { border-bottom: none; }
+    .run-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-  ul.reasons { margin: 14px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13px; }
+    button {
+      background: var(--amber);
+      color: #201404;
+      border: none;
+      font-weight: 600;
+      font-family: var(--sans);
+      font-size: 14px;
+      padding: 11px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
 
-  #error {
-    display: none;
-    margin-top: 20px;
-    color: var(--red);
-    font-family: var(--mono);
-    font-size: 13px;
-  }
-</style>
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--panel-line);
+    }
+
+    button:disabled { opacity: 0.55; cursor: progress; }
+
+    .hint { color: var(--text-dim); font-size: 13px; }
+
+    #error, #empty-report {
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    #error { color: var(--red); display: none; margin-top: 12px; }
+
+    .cert-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-pill.compliant { background: rgba(79,191,122,0.15); color: var(--green); }
+    .status-pill.non_compliant { background: rgba(226,88,79,0.15); color: var(--red); }
+    .status-pill.not_provided { background: rgba(143,168,173,0.15); color: var(--text-dim); }
+
+    .doc-card {
+      border-top: 1px solid var(--panel-line);
+      padding: 12px 0;
+    }
+
+    .doc-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 4px 10px;
+      font-size: 13px;
+    }
+
+    .kv dt { color: var(--text-dim); }
+    .kv dd { margin: 0; font-family: var(--mono); word-break: break-word; }
+
+    ul.reasons, ul.checks {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    footer {
+      margin-top: 32px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      header, .layout, .scenarios { display: block; }
+      .status-chip { display: inline-block; margin-top: 12px; }
+      .scenario, .panel { margin-bottom: 12px; }
+      .kv { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div class="tag">CPCL &middot; GeM PROCUREMENT</div>
-      <h1>Bid Compliance Console</h1>
-      <p class="sub">Upload any combination of GST, Udyam, and EPFO certificates to cross-check them against the registry and generate a unified compliance report. This is a demo UI for the API — the same result is available at <code>/verify/bid</code>.</p>
+      <div>
+        <div class="tag">CPCL · GeM PROCUREMENT</div>
+        <h1>Bid Compliance Console</h1>
+        <p class="sub">Check GST, Udyam, and EPFO certificates against mock registries, then compare names across the bid. This public demo uses sample data and does not call live government portals.</p>
+      </div>
+      <div id="health-chip" class="status-chip" role="status">Checking service…</div>
     </header>
 
-    <form id="bid-form">
-      <div class="slot">
-        <div class="slot-label"><b>GST Certificate</b>GSTIN registration</div>
-        <input type="file" name="gst_file" accept="application/pdf">
-      </div>
-      <div class="slot">
-        <div class="slot-label"><b>Udyam Certificate</b>MSME registration</div>
-        <input type="file" name="udyam_file" accept="application/pdf">
-      </div>
-      <div class="slot">
-        <div class="slot-label"><b>EPFO Certificate</b>Establishment ID</div>
-        <input type="file" name="epfo_file" accept="application/pdf">
-      </div>
-
-      <div class="run-row">
-        <button type="submit" id="run-btn">Run verification</button>
-        <span class="hint">At least one document is required.</span>
-      </div>
-    </form>
-
-    <div id="error"></div>
-
-    <div id="report">
-      <div class="cert">
-        <div class="cert-head">
-          <div class="tag" style="margin:0">UNIFIED COMPLIANCE REPORT</div>
-          <div id="overall-pill" class="status-pill"></div>
-        </div>
-        <div class="cert-body">
-          <div class="doc-row"><span>GST</span><span id="doc-gst">&mdash;</span></div>
-          <div class="doc-row"><span>Udyam</span><span id="doc-udyam">&mdash;</span></div>
-          <div class="doc-row"><span>EPFO</span><span id="doc-epfo">&mdash;</span></div>
-          <ul class="reasons" id="reasons"></ul>
-        </div>
-      </div>
+    <div class="banner">
+      No certificates handy? Run a sample scenario. You can also download the sample PDFs and upload them yourself.
+      Interactive API docs are at <a href="/docs">/docs</a>.
     </div>
+
+    <section aria-labelledby="scenarios-heading">
+      <h2 id="scenarios-heading">Sample scenarios</h2>
+      <div class="scenarios" id="scenario-list"></div>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">Upload certificates</h2>
+        <form id="bid-form">
+          <div class="slot">
+            <label class="slot-label" for="gst-file"><b>GST certificate</b><span>GSTIN registration (PDF)</span></label>
+            <input id="gst-file" type="file" name="gst_file" accept="application/pdf,.pdf">
+            <span class="file-name" id="gst-name">No file selected</span>
+          </div>
+          <div class="slot">
+            <label class="slot-label" for="udyam-file"><b>Udyam certificate</b><span>MSME registration (PDF)</span></label>
+            <input id="udyam-file" type="file" name="udyam_file" accept="application/pdf,.pdf">
+            <span class="file-name" id="udyam-name">No file selected</span>
+          </div>
+          <div class="slot">
+            <label class="slot-label" for="epfo-file"><b>EPFO certificate</b><span>Establishment ID (PDF)</span></label>
+            <input id="epfo-file" type="file" name="epfo_file" accept="application/pdf,.pdf">
+            <span class="file-name" id="epfo-name">No file selected</span>
+          </div>
+          <div class="run-row">
+            <button type="submit" id="run-btn">Run verification</button>
+            <button type="button" class="secondary" id="clear-btn">Clear</button>
+            <span class="hint">At least one PDF is required.</span>
+          </div>
+        </form>
+        <div id="error" role="alert"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="report-heading" aria-live="polite">
+        <h2 id="report-heading">Compliance report</h2>
+        <div id="empty-report">Run a sample scenario or upload certificates to see the verdict, extracted fields, and failed checks.</div>
+        <div id="report" hidden></div>
+      </section>
+    </div>
+
+    <footer>
+      Mock registries stand in for GSTN, Udyam, and EPFO. Extraction uses Gemini when <code>GOOGLE_API_KEY</code> is set, otherwise a regex fallback.
+      Source: <a href="https://github.com/PrashantMaurya007/Gem_Compliance_Platform">Gem_Compliance_Platform</a>.
+    </footer>
   </div>
 
   <script>
     const form = document.getElementById("bid-form");
     const runBtn = document.getElementById("run-btn");
+    const clearBtn = document.getElementById("clear-btn");
     const reportEl = document.getElementById("report");
+    const emptyEl = document.getElementById("empty-report");
     const errorEl = document.getElementById("error");
+    const healthChip = document.getElementById("health-chip");
+    const scenarioList = document.getElementById("scenario-list");
+
+    const fileInputs = [
+      ["gst-file", "gst-name"],
+      ["udyam-file", "udyam-name"],
+      ["epfo-file", "epfo-name"],
+    ];
+
+    function setBusy(busy, label) {
+      runBtn.disabled = busy;
+      clearBtn.disabled = busy;
+      document.querySelectorAll("[data-scenario]").forEach((btn) => { btn.disabled = busy; });
+      runBtn.textContent = busy ? (label || "Verifying…") : "Run verification";
+    }
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.style.display = "block";
+    }
+
+    function clearError() {
+      errorEl.textContent = "";
+      errorEl.style.display = "none";
+    }
+
+    function pillClass(status) {
+      return "status-pill " + String(status || "").toLowerCase();
+    }
+
+    function prettyStatus(status) {
+      return String(status || "").replaceAll("_", " ");
+    }
+
+    function prettyLabel(key) {
+      return String(key || "").replaceAll("_", " ");
+    }
+
+    function escapeText(value) {
+      const text = value == null || value === "" ? "—" : String(value);
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function renderChecks(checks) {
+      if (!checks) return "";
+      const items = Object.entries(checks).map(([key, ok]) => {
+        return `<li>${ok ? "Pass" : "Fail"}: ${escapeText(prettyLabel(key))}</li>`;
+      }).join("");
+      return `<ul class="checks">${items}</ul>`;
+    }
+
+    function renderDoc(kind, result) {
+      if (!result) {
+        return `<article class="doc-card"><h3>${kind}<span class="${pillClass("NOT_PROVIDED")}">NOT PROVIDED</span></h3></article>`;
+      }
+      const extracted = result.extracted_details || {};
+      const rows = Object.entries(extracted)
+        .filter(([, value]) => value != null && value !== "")
+        .map(([key, value]) => (
+          `<dt>${escapeText(prettyLabel(key))}</dt><dd>${escapeText(value)}</dd>`
+        )).join("");
+      const remarks = (result.remarks || []).concat(result.reason ? [result.reason] : []);
+      return `
+        <article class="doc-card">
+          <h3>${kind}<span class="${pillClass(result.status)}">${escapeText(prettyStatus(result.status))}</span></h3>
+          <dl class="kv">${rows}</dl>
+          ${renderChecks(result.checks)}
+          ${remarks.length ? `<ul class="reasons">${remarks.map((r) => `<li>${escapeText(r)}</li>`).join("")}</ul>` : ""}
+        </article>
+      `;
+    }
+
+    function renderReport(data) {
+      emptyEl.hidden = true;
+      reportEl.hidden = false;
+      const reasons = data.reasons || [];
+      reportEl.innerHTML = `
+        <div class="cert-head">
+          <div class="tag">UNIFIED COMPLIANCE REPORT</div>
+          <div class="${pillClass(data.overall_status)}">${escapeText(prettyStatus(data.overall_status))}</div>
+        </div>
+        ${reasons.length ? `<ul class="reasons">${reasons.map((r) => `<li>${escapeText(r)}</li>`).join("")}</ul>` : `<p class="hint">All submitted checks passed and names are consistent.</p>`}
+        ${renderDoc("GST", data.details && data.details.gst)}
+        ${renderDoc("Udyam", data.details && data.details.udyam)}
+        ${renderDoc("EPFO", data.details && data.details.epfo)}
+      `;
+    }
+
+    async function parseResponse(res) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data.detail;
+        throw new Error(typeof detail === "string" ? detail : "Verification failed.");
+      }
+      return data;
+    }
+
+    async function runScenario(id) {
+      clearError();
+      setBusy(true, "Running sample…");
+      try {
+        const res = await fetch("/demo/run/" + encodeURIComponent(id), { method: "POST" });
+        renderReport(await parseResponse(res));
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        const mode = data.extraction_mode === "gemini" ? "Gemini extraction" : "Regex fallback";
+        healthChip.textContent = data.status === "healthy" ? "Service healthy · " + mode : "Service unavailable";
+      } catch (err) {
+        healthChip.textContent = "Service unavailable";
+      }
+    }
+
+    async function loadScenarios() {
+      const res = await fetch("/demo/samples");
+      const data = await res.json();
+      scenarioList.innerHTML = "";
+      (data.scenarios || []).forEach((scenario) => {
+        const card = document.createElement("article");
+        card.className = "scenario";
+        card.innerHTML = `
+          <div class="tag">${escapeText(prettyStatus(scenario.expected_status))}</div>
+          <strong>${escapeText(scenario.title)}</strong>
+          <p>${escapeText(scenario.summary)}</p>
+        `;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.scenario = scenario.id;
+        btn.textContent = "Run sample";
+        btn.addEventListener("click", () => runScenario(scenario.id));
+        card.appendChild(btn);
+        scenarioList.appendChild(card);
+      });
+
+      const downloads = document.createElement("p");
+      downloads.className = "hint";
+      downloads.innerHTML = "Download samples: " + (data.documents || []).map((doc) => (
+        `<a href="${doc.download_url}">${escapeText(doc.filename)}</a>`
+      )).join(" · ");
+      scenarioList.after(downloads);
+    }
+
+    fileInputs.forEach(([inputId, nameId]) => {
+      const input = document.getElementById(inputId);
+      const nameEl = document.getElementById(nameId);
+      input.addEventListener("change", () => {
+        nameEl.textContent = input.files[0] ? input.files[0].name : "No file selected";
+      });
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      errorEl.style.display = "none";
-      reportEl.style.display = "none";
+      clearError();
+      reportEl.hidden = true;
+      emptyEl.hidden = false;
 
-      const formData = new FormData(form);
+      const formData = new FormData();
       let hasFile = false;
-      for (const [, value] of formData.entries()) {
-        if (value instanceof File && value.name) hasFile = true;
-      }
+      [["gst-file", "gst_file"], ["udyam-file", "udyam_file"], ["epfo-file", "epfo_file"]].forEach(([inputId, field]) => {
+        const file = document.getElementById(inputId).files[0];
+        if (file) {
+          formData.append(field, file);
+          hasFile = true;
+        }
+      });
       if (!hasFile) {
-        errorEl.textContent = "Attach at least one PDF certificate before running verification.";
-        errorEl.style.display = "block";
+        showError("Attach at least one PDF certificate, or run a sample scenario.");
         return;
       }
 
-      runBtn.disabled = true;
-      runBtn.textContent = "Verifying…";
-
+      setBusy(true);
       try {
-        const res = await fetch("/verify/bid", {
-          method: "POST",
-          headers: {
-            "X-API-Key": "SECRET_API_KEY_PLACEHOLDER"
-          },
-          body: formData
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.detail || "Verification failed.");
-        }
-
-        const pill = document.getElementById("overall-pill");
-        pill.textContent = data.overall_status;
-        pill.className = "status-pill " + data.overall_status.toLowerCase();
-
-        document.getElementById("doc-gst").textContent = data.document_status.gst;
-        document.getElementById("doc-udyam").textContent = data.document_status.udyam;
-        document.getElementById("doc-epfo").textContent = data.document_status.epfo;
-
-        const reasonsEl = document.getElementById("reasons");
-        reasonsEl.innerHTML = "";
-        (data.reasons || []).forEach((r) => {
-          const li = document.createElement("li");
-          li.textContent = r;
-          reasonsEl.appendChild(li);
-        });
-
-        reportEl.style.display = "block";
+        const res = await fetch("/verify/bid", { method: "POST", body: formData });
+        renderReport(await parseResponse(res));
       } catch (err) {
-        errorEl.textContent = err.message;
-        errorEl.style.display = "block";
+        showError(err.message);
       } finally {
-        runBtn.disabled = false;
-        runBtn.textContent = "Run verification";
+        setBusy(false);
       }
     });
+
+    clearBtn.addEventListener("click", () => {
+      form.reset();
+      fileInputs.forEach(([, nameId]) => {
+        document.getElementById(nameId).textContent = "No file selected";
+      });
+      clearError();
+      reportEl.hidden = true;
+      reportEl.innerHTML = "";
+      emptyEl.hidden = false;
+    });
+
+    loadHealth();
+    loadScenarios().catch(() => showError("Could not load sample scenarios."));
   </script>
 </body>
 </html>

@@ -2,7 +2,6 @@ FROM python:3.11-slim
 
 WORKDIR /srv/app
 
-# System deps for PyMuPDF's rendering libs
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*

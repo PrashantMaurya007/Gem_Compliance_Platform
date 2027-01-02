@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gem-compliance-platform"
+version = "2.1.0"
+description = "GeM bid compliance verification for GST, Udyam, and EPFO certificates"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = [
+    "fastapi==0.110.0",
+    "uvicorn[standard]==0.28.0",
+    "pydantic==2.6.4",
+    "langchain-google-genai==1.0.1",
+    "pymupdf==1.24.14",
+    "python-dotenv==1.0.1",
+    "python-multipart==0.0.9",
+    "requests==2.31.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.1.1",
+    "httpx==0.27.0",
+    "ruff==0.6.9",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+exclude = [".venv", "venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

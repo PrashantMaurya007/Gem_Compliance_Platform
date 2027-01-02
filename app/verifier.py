@@ -70,6 +70,13 @@ def check_name_match(name1: Optional[str], name2: Optional[str]) -> bool:
     return False
 
 
+def _document_failure_reasons(label: str, result: Dict[str, Any], fallback: str) -> List[str]:
+    remarks = [remark for remark in (result.get("remarks") or []) if remark]
+    if remarks:
+        return [f"{label}: {remark}" for remark in remarks]
+    return [f"{label}: {result.get('reason') or fallback}"]
+
+
 def _not_found_result(reason: str, extracted_details: Dict[str, Any], checks: Dict[str, bool]) -> Dict[str, Any]:
     return {
         "verified": False,
@@ -208,7 +215,7 @@ def generate_unified_bid_compliance_report(
         gst_compliance = gst_res["status"]
         if gst_compliance == "NON_COMPLIANT":
             overall_status = "NON_COMPLIANT"
-            reasons.append(f"GST: {gst_res.get('reason') or 'GST verification checks failed.'}")
+            reasons.extend(_document_failure_reasons("GST", gst_res, "GST verification checks failed."))
         if gst_res.get("portal_details"):
             names_to_check.append(("GST Portal", gst_res["portal_details"].get("legal_name")))
         else:
@@ -219,7 +226,7 @@ def generate_unified_bid_compliance_report(
         udyam_compliance = udyam_res["status"]
         if udyam_compliance == "NON_COMPLIANT":
             overall_status = "NON_COMPLIANT"
-            reasons.append(f"Udyam: {udyam_res.get('reason') or 'Udyam verification checks failed.'}")
+            reasons.extend(_document_failure_reasons("Udyam", udyam_res, "Udyam verification checks failed."))
         if udyam_res.get("portal_details"):
             names_to_check.append(("Udyam Portal", udyam_res["portal_details"].get("enterprise_name")))
         else:
@@ -230,7 +237,7 @@ def generate_unified_bid_compliance_report(
         epfo_compliance = epfo_res["status"]
         if epfo_compliance == "NON_COMPLIANT":
             overall_status = "NON_COMPLIANT"
-            reasons.append(f"EPFO: {epfo_res.get('reason') or 'EPFO verification checks failed.'}")
+            reasons.extend(_document_failure_reasons("EPFO", epfo_res, "EPFO verification checks failed."))
         if epfo_res.get("portal_details"):
             names_to_check.append(("EPFO Portal", epfo_res["portal_details"].get("legal_name")))
         else:
